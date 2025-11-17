@@ -1,0 +1,39 @@
+version: "3.8"
+
+services:
+  hospital-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: hospital-backend:local
+    ports:
+      - "8081:8081"                 # host:conta
+    environment:
+      # Spring Boot will read these (set your application to use env vars)
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/hmsdb
+      - SPRING_DATASOURCE_USERNAME=hmsuser
+      - SPRING_DATASOURCE_PASSWORD=hms_pass
+      - SERVER_PORT=8081
+      # optional java options
+      - JAVA_OPTS=-Dserver.port=8081
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=hmsdb
+      - POSTGRES_USER=hmsuser
+      - POSTGRES_PASSWORD=hms_pass
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hmsuser"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  db-data:
